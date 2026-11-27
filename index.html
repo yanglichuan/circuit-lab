@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>通路 · 断路 · 短路 — 初中物理 3D 仿真实验</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='28' r='16' fill='%23ffd166'/%3E%3Crect x='25' y='44' width='14' height='10' rx='3' fill='%235ff6ff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <section class="workbench" id="workbench" aria-label="3D 实验工作台">
+      <div class="viewport" id="viewport"></div>
+
+      <header class="bench-header">
+        <div class="eyebrow">物理实验工作台 · 九年级 · 电流和电路</div>
+        <h1>通路 · 断路 · 短路</h1>
+        <div class="status-pill" id="statusPill" data-status="open">
+          <span class="status-pill__dot"></span>
+          <span id="statusText">断路 · 开关断开</span>
+        </div>
+      </header>
+
+      <div class="hint-bubble" id="hintBubble" role="status"></div>
+
+      <div class="readouts" aria-live="polite">
+        <div class="readout"><span class="readout__label">电源电压</span><span class="readout__value"><b id="roSource">3.0</b> V</span></div>
+        <div class="readout" id="roCurrentCard"><span class="readout__label">电路电流</span><span class="readout__value"><b id="roCurrent">0.00</b> A</span></div>
+        <div class="readout" id="roBulbVoltageCard"><span class="readout__label">灯泡电压</span><span class="readout__value"><b id="roBulbVoltage">0.00</b> V</span></div>
+        <div class="readout"><span class="readout__label">灯泡功率</span><span class="readout__value"><b id="roPower">0.00</b> W</span></div>
+      </div>
+
+      <div class="toolbar" role="toolbar" aria-label="实验工具">
+        <div class="tool-group">
+          <span class="tool-label">电池</span>
+          <button type="button" class="tool-btn" id="btnCellMinus" title="减少一节电池 (1~4 键直接选择)">−</button>
+          <span class="cell-count" id="cellCount">2 节</span>
+          <button type="button" class="tool-btn" id="btnCellPlus" title="增加一节电池">+</button>
+        </div>
+        <span class="tool-divider"></span>
+        <button type="button" class="tool-btn tool-btn--wide tool-btn--danger" id="btnShort" aria-pressed="false" title="在灯泡两端接一根导线">⚡ 短路导线</button>
+        <button type="button" class="tool-btn tool-btn--wide" id="btnElectron" aria-pressed="false" title="切换：电流方向 / 电子实际移动方向 (E)">显示：电流方向</button>
+        <span class="tool-divider"></span>
+        <button type="button" class="tool-btn" id="btnResetView" title="重置视角 (R)">⟲</button>
+        <button type="button" class="tool-btn" id="btnSound" aria-pressed="true" title="声音开关 (M)">🔊</button>
+        <button type="button" class="tool-btn" id="btnFullscreen" title="全屏">⛶</button>
+      </div>
+
+      <div class="keys-hint">拖动旋转 · 右键平移 · 滚轮缩放 · 空格 开关 · 1~4 电池数</div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+    </section>
+
+    <aside class="panel" aria-label="实验面板">
+      <div class="schematic-card">
+        <div class="card-head">
+          <span class="card-title">电路图</span>
+          <span class="schematic-status" id="schematicStatus" data-status="open"></span>
+        </div>
+        <svg id="schematic" viewBox="0 0 320 200" role="img" aria-label="实时电路图"></svg>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab is-active" role="tab" data-tab="missions">任务 <span class="tab-badge" id="missionCount">0 / 7</span></button>
+        <button type="button" class="tab" role="tab" data-tab="theory">原理</button>
+        <button type="button" class="tab" role="tab" data-tab="quiz">测验</button>
+      </nav>
+
+      <div class="tab-body" data-panel="missions">
+        <div class="progress"><div class="progress__bar" id="missionProgress"></div></div>
+        <ol class="missions" id="missionList"></ol>
+      </div>
+
+      <div class="tab-body" data-panel="theory" hidden>
+        <div class="concept" data-concept="closed">
+          <div class="concept__title">✅ 通路</div>
+          <p>处处连通的电路。电流从电源<b>正极</b>出发，经过开关、灯泡，回到<b>负极</b>，灯泡发光。</p>
+        </div>
+        <div class="concept" data-concept="open">
+          <div class="concept__title">⛔ 断路（开路）</div>
+          <p>某处断开的电路：开关断开、导线断了、灯丝烧断……电路中<b>没有电流</b>。</p>
+        </div>
+        <div class="concept concept--danger" data-concept="short">
+          <div class="concept__title">⚡ 短路</div>
+          <p>电流不经过用电器，直接用导线把电源两极（或用电器两端）连起来。电流<b>非常大</b>，会烧坏电源，甚至引起火灾，绝对禁止！</p>
+        </div>
+        <div class="formula-card">
+          <div class="card-title">实时计算（闭合电路欧姆定律）</div>
+          <div class="formula" id="formula"></div>
+          <p class="footnote">R灯 ≈ 12.7 Ω（额定 3.8 V / 0.3 A）；每节干电池 1.5 V、内阻约 0.5 Ω。</p>
+        </div>
+        <div class="concept concept--note">
+          <div class="concept__title">🔍 电流方向 vs 电子方向</div>
+          <p>物理学规定<b>正电荷</b>定向移动的方向为电流方向（正极→负极）。金属导线里真正在动的是<b>自由电子</b>，方向相反。点工具栏「显示：电流方向」可以切换观察。</p>
+        </div>
+      </div>
+
+      <div class="tab-body" data-panel="quiz" hidden>
+        <div id="quiz"></div>
+      </div>
+    </aside>
+  </div>
+
+  <noscript>这个实验需要启用 JavaScript。</noscript>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

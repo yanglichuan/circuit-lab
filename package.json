@@ -1,0 +1,17 @@
+{
+  "name": "circuit-lab",
+  "version": "1.0.0",
+  "description": "初中物理 3D 仿真实验：通路、断路、短路",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}
